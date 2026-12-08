@@ -41,7 +41,6 @@ th{color:var(--fau-blue);font-size:12px;text-transform:uppercase;letter-spacing:
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .chart svg{width:100%;height:auto;display:block}
 .scroll{overflow-x:auto}
-.privacy{font-size:13px;background:var(--blue-tint);color:var(--fau-blue);border-radius:5px;padding:8px 12px;margin:0 0 18px}
 .req{border-left:4px solid var(--fau-red);background:#fff;padding:12px 16px;margin:0 0 24px;font-size:15px}
 footer{color:var(--dim);font-size:13px;padding:24px 0 40px}
 .top .brand{text-decoration:none}
