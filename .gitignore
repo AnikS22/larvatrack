@@ -13,6 +13,9 @@ run_*.mp4
 run_*.webm
 lock_debug.png
 __pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
 .DS_Store
 .venv-track/
 web/node_modules/
