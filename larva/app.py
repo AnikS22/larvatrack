@@ -63,7 +63,7 @@ LOCAL_DIRS = []
 LOCAL_IDS = {}
 VIDEO_EXT = (".mp4", ".mov", ".m4v", ".avi", ".mkv")
 EXPECTED = {}                       # upload id -> byte count the client promised
-# ponytail: one worker. The measurement is CPU-bound on every core already, so a
+# One worker. The measurement is CPU-bound on every core already, so a
 # second job in parallel finishes both later than running them in turn.
 QUEUE = []
 QUEUE_CV = threading.Condition()

@@ -99,7 +99,7 @@ function analyse() {
         let lastHour = -1;
         for (let h = 0; h * 60 < all.length; h++) if (all.slice(h * 60, h * 60 + 60).reduce((s, x) => s + x, 0) >= 3) lastHour = h;
         let k = lastHour < 0 ? 0 : Math.min(all.length, lastHour * 60 + 60); while (k > 0 && all[k - 1] === 0) k--;
-        if (all.length - k > 120) { end = k; died = true; }   // ponytail: <2 h of trailing stillness at the end is treated as sleep, not death
+        if (all.length - k > 120) { end = k; died = true; }   // <2 h of trailing stillness at the end is treated as sleep, not death
       }
       const cs = all.slice(0, end), lt = m.light.slice(start, start + end), ts = m.t.slice(start, start + end);
       const asleep = new Array(cs.length).fill(false); let bouts = 0, run = 0;

@@ -109,7 +109,7 @@ def detect(path, rois):
         frames[k] = cv2.warpAffine(f, np.float32([[1, 0, -dx], [0, 1, -dy]]), f.shape[1::-1], borderMode=cv2.BORDER_REPLICATE)
 
     # static dark stuff (marker lines, labels, vial rim) = dark in >=50% of frames over MASK_S s.
-    # ponytail: a fly that never moves the whole time gets masked too; add it by clicking in review.html.
+    # A fly that never moves the whole time gets masked too; add it by clicking in review.html.
     ds = [[darkness(cv2.cvtColor(f[y:y + h, x:x + w], cv2.COLOR_BGR2GRAY)) for x, y, w, h in rois] for f in frames]
     static = [cv2.dilate((np.mean([d[v] > DARK for d in ds], 0) >= 0.5).astype(np.uint8), np.ones((5, 5), np.uint8))
               for v in range(len(rois))]

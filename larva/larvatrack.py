@@ -375,7 +375,7 @@ def pick_larva(blobs, last, area, c, taken=()):
     if not near:
         return None                          # lost this sample; keep the old position
     a0 = area or near[0][0]
-    # ponytail: 40 px is what one whole area doubling is "worth" in distance. Tune
+    # 40 px is what one whole area doubling is "worth" in distance. Tune
     # it up if a passing shadow steals the lock, down if the larva outruns it.
     return min(near, key=lambda b: math.hypot(b[1] - last[0], b[2] - last[1])
                                    + 40 * abs(b[0] - a0) / max(a0, 1))
@@ -544,7 +544,7 @@ def step_all(S, frame, t):
     return out
 
 # ---- localhost app -----------------------------------------------------------
-# ponytail: one global tracking state. It's a single-user tool on 127.0.0.1;
+# One global tracking state. It's a single-user tool on 127.0.0.1;
 # add a session dict if you ever want two plates in two tabs.
 S = {"dishes": {}, "larvae": {}, "next_id": 1, "next_dish": 1,
      "frame": None, "cfg": dict(D)}

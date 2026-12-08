@@ -15,7 +15,7 @@ AREA = (150, 1050)  # px at SCALE: one fly ~400, two touching ~900; printed flie
 ONE_FLY = 450       # clumps count as round(area / ONE_FLY) flies
 PEAK = 60        # a real fly has a dark core; faint smudges on dirty sheets don't
 # glass tube lying on the sheet: flies/ink inside it are not stuck to the paper. Boxes read off the photos
-# by eye, [x, y, w, h] at SCALE. ponytail: hand-marked per photo; a new photo with a tube needs its box added.
+# by eye, [x, y, w, h] at SCALE. Hand-marked per photo; a new photo with a tube needs its box added.
 TUBES = {"IMG_6491": [1290, 130, 190, 910], "IMG_6492": [1260, 300, 180, 790], "IMG_6493": [1090, 1050, 190, 810],
          "IMG_6494": [1040, 970, 200, 760], "IMG_6495": [470, 330, 610, 230], "IMG_6496": [1260, 510, 170, 840],
          "IMG_6497": [1260, 530, 170, 820], "IMG_6498": [1830, 980, 200, 840], "IMG_6500": [1090, 670, 180, 740],
@@ -39,7 +39,7 @@ def count(path):
         paper = (lab == 1 + np.argmax(st[1:, cv2.CC_STAT_AREA])).astype(np.uint8) * 255
 
     # zone lines: rows (or columns) where a big share of the sheet's width is red. Robust to a line being
-    # broken by the tube, a tear or glare. ponytail: assumes lines run roughly straight across the sheet.
+    # broken by the tube, a tear or glare. Assumes lines run roughly straight across the sheet.
     red &= cv2.dilate(paper, np.ones((61, 61), np.uint8))
     n, lab, st, _ = cv2.connectedComponentsWithStats(red, 8)
     big_red = np.isin(lab, [i for i in range(1, n) if st[i, cv2.CC_STAT_AREA] > AREA[1]]).astype(np.uint8)

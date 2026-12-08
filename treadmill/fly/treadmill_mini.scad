@@ -137,7 +137,7 @@ assert(x_max - (idler_x + tension + brg_od/2) >= 5, "no thread for the tension s
 
 /* ===== pulleys =====
    One circular groove per tooth: fits real GT2 to ~0.4 mm RMS. Fine for a 1 mg
-   load. ponytail: swap in bought 22T pulleys when you need absolute belt
+   load. Swap in bought 22T pulleys when you need absolute belt
    position rather than "it turns".
    Drive pulley gets a double-D bore for the motor's flatted shaft — a round
    bore would only touch two arcs and slip. Idler gets a plain 8 mm bore. */
