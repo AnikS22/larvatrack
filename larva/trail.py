@@ -36,34 +36,6 @@ def ribbon_mm(binary, mpp):
     return (area / max(width, 1e-6)) * mpp, width * mpp
 
 
-def pieces_of(binv, mpp, max_width_mm):
-    """Split a motion mask into pieces, keeping the ones shaped like a trail.
-
-    A larva is about a millimetre across so its trail is about that wide. A
-    drifting shadow is brighter but much broader, and that difference in SHAPE
-    separates them where brightness cannot.
-    """
-    n, lab, stats, cent = cv2.connectedComponentsWithStats((binv > 0).astype(np.uint8), 8)
-    keep, dropped = [], []
-    for k in range(1, n):
-        if stats[k, cv2.CC_STAT_AREA] < 30:
-            continue
-        mm, w = ribbon_mm((lab == k).astype(np.uint8) * 255, mpp)
-        rec = {"mm": round(mm, 1), "widthMm": round(w, 2), "label": int(k),
-               "areaPx": int(stats[k, cv2.CC_STAT_AREA]),
-               "cx": round(float(cent[k][0])), "cy": round(float(cent[k][1]))}
-        if w > max_width_mm:
-            rec["why"] = "too broad to be a trail"
-            dropped.append(rec)
-        elif mm < 2.0 * max(w, 1e-6):
-            rec["why"] = "too stubby to be a trail"
-            dropped.append(rec)
-        else:
-            keep.append(rec)
-    keep.sort(key=lambda p: -p["mm"])
-    return sum(p["mm"] for p in keep), keep, dropped, lab
-
-
 def _accept_step(diff, thr, mpp, max_width_mm, min_mm, max_mm=None):
     """Keep the parts of one increment that look like a larva moved there."""
     bw = (diff > thr).astype(np.uint8) * 255

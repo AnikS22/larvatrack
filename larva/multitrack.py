@@ -14,7 +14,6 @@ the crossings survivable.
     ../.venv-track/bin/python multitrack.py clips/dish4_5min.mp4 \
         --circle 498,702,306 --dish-mm 100 --larvae 5 --overlay out.png
 """
-import math
 import os
 import sys
 

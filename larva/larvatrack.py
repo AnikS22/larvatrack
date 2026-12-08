@@ -9,7 +9,7 @@ Camera connection properly, which OpenCV on macOS does not). It posts frames
 here at --sample-hz; this file does the tracking and writes the files.
 Nothing is recorded - only the final CSVs and an overlay PNG are saved.
 """
-import argparse, base64, csv, io, json, math, os, sys, threading, time, webbrowser
+import argparse, base64, csv, json, math, os, sys, threading, time, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 import cv2, numpy as np
@@ -293,26 +293,6 @@ def find_plate(gray):
             return float(x), float(y), float(r)
     return None
 
-def find_motion(a, b):
-    """Where the picture changed between two frames a second or so apart.
-
-    On a foraging plate the yeast smears are pale, elongated and larva-sized -
-    brightness and shape cannot tell them from the animal. Only one of them moves.
-    """
-    d = cv2.absdiff(cv2.GaussianBlur(a, (0, 0), 2), cv2.GaussianBlur(b, (0, 0), 2))
-    if int(d.max()) < 8:
-        return None                                  # nothing budged; camera is steady
-    _, m = cv2.threshold(d, max(10, int(d.max() * 0.5)), 255, cv2.THRESH_BINARY)
-    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
-    m = cv2.dilate(m, np.ones((9, 9), np.uint8))     # join the before/after lobes
-    n, _, stats, cent = cv2.connectedComponentsWithStats(m, 8)
-    if n < 2:
-        return None
-    i = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
-    if stats[i, cv2.CC_STAT_AREA] < 12:
-        return None
-    return float(cent[i][0]), float(cent[i][1])
-
 def candidates(gray, c):
     """Every (invert, threshold, blob) worth considering in this image.
 
@@ -333,18 +313,13 @@ def candidates(gray, c):
                     out.append((inv, t, b))
     return out
 
-def autotune(gray, c, near=None):
-    """Find the polarity + threshold that isolate the larva, and the blob itself.
-
-    near=(x,y) from find_motion: the answer is then the blob CLOSEST to what moved,
-    not the brightest one around - on a yeast-smeared plate the smears out-contrast
-    the animal, so proximity to the movement is the only trustworthy signal."""
-    ranked = rank(gray, c, near)
-    return ranked[0] if ranked else None
-
 def rank(gray, c, near=None):
-    """Candidates best-first. Same scoring as autotune, but keeps the runners-up so
-    a caller can fall back when the best one fails to survive validation."""
+    """Candidates best-first, runners-up kept so a caller can fall back when the
+    best one fails to survive validation.
+
+    near=(x,y) of what moved: the answer is then the blob CLOSEST to it, not the
+    brightest one around - on a yeast-smeared plate the smears out-contrast the
+    animal, so proximity to the movement is the only trustworthy signal."""
     off = (0, 0)
     if near is not None:
         pad = max(30, int(2.5 * math.sqrt(max(c["max_area"], 1))))
@@ -405,7 +380,6 @@ def pick_larva(blobs, last, area, c, taken=()):
     return min(near, key=lambda b: math.hypot(b[1] - last[0], b[2] - last[1])
                                    + 40 * abs(b[0] - a0) / max(a0, 1))
 
-NOISE_MM = 0.15                     # centroid wobble on a larva-sized blob
 SMOOTH_S = 0.5                      # trajectory smoothing window, in seconds
 BRIDGE_MAX_MM = 25.0                # furthest a lost track may be rejoined across
 
@@ -569,35 +543,6 @@ def step_all(S, frame, t):
                     "n": len(L["pts"])})
     return out
 
-def draw(frame, pts, c, elapsed):
-    unit = "mm" if c["mm_per_px"] != 1.0 else "px"
-    if pts:
-        xy = np.array([[x, y] for _, x, y in pts], np.int32)
-        cv2.polylines(frame, [xy], False, (0, 0, 255), 2)
-        cv2.circle(frame, tuple(xy[-1]), 8, (0, 255, 0), 2)
-    cv2.putText(frame, f"{elapsed:.0f}s   path {path_length(pts, c)[0]:.1f} {unit}",
-                (10, 28), cv2.FONT_HERSHEY_SIMPLEX, .7, (255, 255, 0), 2)
-    return frame
-
-def save(stem, pts, frame, c):
-    total, cum, _gap, _br = path_length(pts, c)
-    dur = pts[-1][0] - pts[0][0]
-    with open(stem + "_track.csv", "w", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["t_s", "x_px", "y_px", "cum_path_mm"])
-        for (t, x, y), s in zip(pts, cum):
-            w.writerow([f"{t:.2f}", f"{x:.1f}", f"{y:.1f}", f"{s:.2f}"])
-    with open(stem + "_summary.csv", "w", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["duration_s", "samples", "mm_per_px", "path_length_mm", "mean_speed_mm_s"])
-        w.writerow([f"{dur:.1f}", len(pts), c["mm_per_px"], f"{total:.2f}",
-                    f"{total / dur:.3f}" if dur else ""])
-    if frame is not None:
-        cv2.imwrite(stem + "_overlay.png", draw(frame.copy(), pts, c, dur))
-    unit = "mm" if c["mm_per_px"] != 1.0 else "px"
-    return dict(stem=os.path.basename(stem), path=round(total, 2), unit=unit,
-                duration=round(dur, 1), samples=len(pts))
-
 # ---- localhost app -----------------------------------------------------------
 # ponytail: one global tracking state. It's a single-user tool on 127.0.0.1;
 # add a session dict if you ever want two plates in two tabs.
@@ -692,21 +637,6 @@ MAX_DISH_PX = 1100               # bounds memory on 4K clips; well above what ac
 Q = __import__("queue").Queue()
 JOBS = {}                        # id -> state visible to whoever uploaded it
 JOBS_LOCK = threading.Lock()
-
-def _tune_threads():
-    """Give each worker its own slice of the cores.
-
-    OpenCV grabs every core by default, so two jobs at once fight over all 18 and
-    each runs far slower than it should - measured 172 s a pair against 35 s
-    alone, which is nearly 5x, not 2x."""
-    try:
-        n = max(1, (os.cpu_count() or 4) // max(1, WORKERS))
-        cv2.setNumThreads(n)
-        for var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
-            os.environ.setdefault(var, str(n))
-        return n
-    except Exception:
-        return 0
 
 def _tune_threads():
     """Give each worker its own slice of the cores.
@@ -1319,7 +1249,6 @@ class Handler(BaseHTTPRequestHandler):
         self._send(404, json.dumps({"error": "no such route"}))
 
 def serve(port, open_browser=True, host="127.0.0.1"):
-    per = _tune_threads()
     per = _tune_threads()
     for _ in range(WORKERS):
         threading.Thread(target=_job_worker, daemon=True).start()

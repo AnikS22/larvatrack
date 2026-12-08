@@ -6,7 +6,6 @@ over the whole recording. Red is a plain overlay; the time-coloured version maps
 each sample to when it happened, so the direction of travel is readable.
 """
 import os
-import sys
 import cv2
 import numpy as np
 import tptrack

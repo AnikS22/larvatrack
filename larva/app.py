@@ -9,7 +9,6 @@ because everything downstream is measured in millimetres.
 Must run under .venv-track - the measurement needs trackpy, which the main
 environment does not have.
 """
-import html
 import json
 import os
 import re
@@ -23,7 +22,6 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import cv2
-import numpy as np
 
 import larvatrack as lt
 import tptrack
